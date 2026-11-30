@@ -262,6 +262,7 @@ def generate_launch_description():
         output="screen",
         arguments=["-d",os.path.join(get_package_share_directory("babybot_description"),"rviz","display.rviz")]
     )
+
     return LaunchDescription([
         model_arg,
         robot_state_publisher,
