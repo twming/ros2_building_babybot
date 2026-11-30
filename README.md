@@ -538,6 +538,7 @@ ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_descrip
 ```
 Terminal 2:
 ```
+export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:$HOME/dev_ws/install/babybot_description/share
 ros2 launch gazebo_ros gazebo.launch.py
 ```
 Terminal 3:
@@ -707,6 +708,7 @@ ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_descrip
 ```
 Terminal 2:
 ```
+export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:$HOME/dev_ws/install/babybot_description/share
 ros2 launch gazebo_ros gazebo.launch.py world:=`ros2 pkg prefix --share turtlebot3_gazebo`/worlds/turtlebot3_world.world
 ```
 Terminal 3:
@@ -739,7 +741,6 @@ from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-
 
 def generate_launch_description():
     
