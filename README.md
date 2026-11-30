@@ -220,10 +220,6 @@ ros2 run rviz2 rviz2
 
 #### 3. Launch file for babybot in RViz
 
-> [!IMPORTANT]
-> - It is good to run multiple nodes (robot_state_publisher, joint_state_publisher and rviz2) using a launch file.
-> - Create a launch folder and display.launch.py, then launch it. 
-
 - Create a "launch" folder, then add "display.launch.py" file to the folder.
 - Add the "display.launch.py" content as below, save the file.
 ```
@@ -270,6 +266,7 @@ def generate_launch_description():
         rviz_node
     ])
 ```
+
 - Update "rviz" and "launch" in CMakeLists.txt
 ```
 install (
@@ -282,6 +279,11 @@ install (
 ```
 ros2 launch babybot_description display.launch.py
 ```
+
+> [!IMPORTANT]
+> - It is good to run multiple nodes (robot_state_publisher, joint_state_publisher and rviz2) using a launch file.
+> - Create a launch folder and display.launch.py, then launch it. 
+
 
 #### 4. babybot Differential Drive and Simulation in Gazebo
 - Add "collision" and "inertial" tags to each "link". These help to simulate the moment of inertia when each link collides at the collision boundary in the real-world.
@@ -557,7 +559,7 @@ angular:
   z: 0.2"
 ```
 
-### 5. autocar Lidar and Imu Simulation in Gazebo
+### 5. babybot Lidar and Imu Simulation in Gazebo
 - Add laser and imu links and joints to "babybot.urdf.xacro" file.
 ```
     <link name="imu_link">
@@ -588,34 +590,34 @@ angular:
         <child link="imu_link" />
     </joint>
 
-  <link name="laser_link">
-    <inertial>
-      <origin xyz="-0.011945780406062 -0.000381929217680526 -0.0170649378129477" rpy="0 0 0" />
-      <mass value="0.073084435549317" />
-      <inertia ixx="1.96074931730795E-05" ixy="-3.62091076640009E-07" ixz="4.28230084046735E-07"
-               iyy="2.40983835136327E-05" iyz="1.50180909250652E-08"
-               izz="4.14184164228595E-05" />
-    </inertial>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://babybot_description/meshes/laser_link.STL" />
-      </geometry>
-    </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://babybot_description/meshes/laser_link.STL" />
-      </geometry>
-    </collision>
-  </link>
+    <link name="laser_link">
+      <inertial>
+        <origin xyz="-0.011945780406062 -0.000381929217680526 -0.0170649378129477" rpy="0 0 0" />
+        <mass value="0.073084435549317" />
+        <inertia ixx="1.96074931730795E-05" ixy="-3.62091076640009E-07" ixz="4.28230084046735E-07"
+                 iyy="2.40983835136327E-05" iyz="1.50180909250652E-08"
+                 izz="4.14184164228595E-05" />
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://babybot_description/meshes/laser_link.STL" />
+        </geometry>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://babybot_description/meshes/laser_link.STL" />
+        </geometry>
+      </collision>
+    </link>
 
-  <joint name="laser_joint" type="fixed">
-    <origin xyz="-0.0050526 -0.0023221 0.1208" rpy="0 0 3.14" />
-    <parent link="base_link" />
-    <child link="laser_link" />
-    <axis xyz="0 0 0" />
-  </joint>
+    <joint name="laser_joint" type="fixed">
+      <origin xyz="-0.0050526 -0.0023221 0.1208" rpy="0 0 3.14" />
+      <parent link="base_link" />
+      <child link="laser_link" />
+      <axis xyz="0 0 0" />
+    </joint>
 ```
 
 - Add ros plugin for laser and imu links in "babybot_gazebo.xacro"
@@ -671,7 +673,6 @@ angular:
         </sensor>
     </gazebo>
 
-
     <gazebo reference="laser_link">
         <material>Gazebo/Red</material>
         <sensor name="laser" type="ray">
@@ -724,8 +725,7 @@ angular:
   z: 0.0"
 ```
 #### 6. Launch file for babybot in Gazebo
-> [!IMPORTANT]
-> - create a launch file "gazebo.launch.py"
+- create a launch file "gazebo.launch.py" in "launch" folder
 
 ```
 import os
@@ -820,7 +820,6 @@ def generate_launch_description():
         spawn_robot
     ])
 ```
-
 
 ### Control in Gazebo
 
