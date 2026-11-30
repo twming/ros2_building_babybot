@@ -1,109 +1,12 @@
-# Rasberry Pi Setup
-
-Install ROS and dependency packages
-```
-sudo chmod 777 ros2-humble-base-main.sh
-./ros2-humble-base-main.sh
-```
-
-Customize Setting to setup the wifi
-- Connect up Raspberry Pi to TV monitor, keyboard, mouse.
-- Boot up the into Ubuntu, to obtain the IP address
-```
-ip addr
-```
-
-Enable password login through ssh, edit the /etc/ssh/sshd_config.d/50-cloud-init.conf
-- Change the PasswordAuthentication from 'no' to 'yes'
-```
-sudo nano /etc/ssh/sshd_config.d/50-cloud-init.conf
-```
-
-Edit the /etc/apt/apt.conf.d/20auto-upgrades
-- Disable Auto Update (prevent long wait for application update), to disable it, set the value '1' to '0'
-```
-sudo nano /etc/apt/apt.conf.d/20auto-upgrades
-```
-
-Disable Network Sleep, Suspend, Hibernate
-```
-sudo systemctl mask systemd-networkd-wait-online.service
-sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
-```
-
-(Optional) Edit /etc/netplan/50-cloud-init.yaml
-```
-sudo nano /etc/netplan/50-cloud-init.yaml
-```
-Configure Wifi, get the password "wpa_passphrase ros_public 0123456789"
-```
-network:
-    ethernets:
-        eth0:
-            dhcp4: true
-            optional: true
-    version: 2
-    wifis:
-        renderer: networkd
-        wlan0:
-            access-points:
-                ros_public:
-                    password: 9fea575b6a0d4668c666a4b111d7784ca062496a4570715e0d5120714b9b3f90
-                SSID:
-                    password: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-            dhcp4: true
-            optional: true
-```
-
-# YDLidar Setup
-- Install dependency
-```
-sudo apt install cmake pkg-config
-sudo apt-get install python swig
-sudo apt-get install python-pip
-```
-- Install YDLidar
-```
-cd ~
-git clone https://github.com/YDLIDAR/YDLidar-SDK.git
-cd YDLidar-SDK
-mkdir build
-cd build
-cmake ..
-make
-sudo make install
-```
-# RPLidar Setup
-- Install RPLidar
-```
-git clone -b ros2 https://github.com/Slamtec/rplidar_ros.git
-colcon build
-```
-# UDEV Setup
-udev rule setup for Arduino nano and YDLidar
-```
-sudo nano /etc/udev/rules.d/90-babybot.rules
-```
-- Input the lines below
-```
-SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="0843", ATTRS{idProduct}=="5740", MODE="0666", SYMLINK+="arduino"
-KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", MODE:="0777", SYMLINK+="ydlidar"
-```
-- restart the udev service
-```
-sudo udevadm control --reload-rules
-sudo udevadm trigger
-```
 
 # ROS2 Building BabyBot
-
-### URDF of BabyBot
-#### 1. BabyBot URDF and Simulation in RViz
-- Create a "urdf" folder in the babybot_description package, then create a new file babybot.urdf.xacro to add below. The robot name is babybot.
+### BabyBot URDF and Simulations
+#### 1. BabyBot URDF Definition
+- Create a "urdf" folder in the babybot_description package
+- Create a new file "babybot.urdf.xacro" and add below content. The robot name is babybot.
 - Define the link of robot
 ```
 <?xml version="1.0"?>
-
 <robot name="babybot" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
     <link name="base_footprint"/>
@@ -198,15 +101,15 @@ install(
 ```
 - Colcon build the package and source the setup.bash
 - Launch it in ROS RViz using robot_state_publisher and joint_state_publisher_gui
-Terminal 1:
+  - Terminal 1:
 ```
 ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share babybot_description`/urdf/babybot.urdf.xacro)"
 ```
-Terminal 2:
+  - Terminal 2:
 ```
 ros2 run joint_state_publisher_gui joint_state_publisher_gui
 ```
-Terminal 3:
+  - Terminal 3:
 ```
 ros2 run rviz2 rviz2
 ```
@@ -877,3 +780,101 @@ diffdrive_controller:
 ### Design Hardwawre Interface with Arduino Nano
 
 ### Bring Up BabyBot
+
+# Rasberry Pi Setup
+
+Install ROS and dependency packages
+```
+sudo chmod 777 ros2-humble-base-main.sh
+./ros2-humble-base-main.sh
+```
+
+Customize Setting to setup the wifi
+- Connect up Raspberry Pi to TV monitor, keyboard, mouse.
+- Boot up the into Ubuntu, to obtain the IP address
+```
+ip addr
+```
+
+Enable password login through ssh, edit the /etc/ssh/sshd_config.d/50-cloud-init.conf
+- Change the PasswordAuthentication from 'no' to 'yes'
+```
+sudo nano /etc/ssh/sshd_config.d/50-cloud-init.conf
+```
+
+Edit the /etc/apt/apt.conf.d/20auto-upgrades
+- Disable Auto Update (prevent long wait for application update), to disable it, set the value '1' to '0'
+```
+sudo nano /etc/apt/apt.conf.d/20auto-upgrades
+```
+
+Disable Network Sleep, Suspend, Hibernate
+```
+sudo systemctl mask systemd-networkd-wait-online.service
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+```
+
+(Optional) Edit /etc/netplan/50-cloud-init.yaml
+```
+sudo nano /etc/netplan/50-cloud-init.yaml
+```
+Configure Wifi, get the password "wpa_passphrase ros_public 0123456789"
+```
+network:
+    ethernets:
+        eth0:
+            dhcp4: true
+            optional: true
+    version: 2
+    wifis:
+        renderer: networkd
+        wlan0:
+            access-points:
+                ros_public:
+                    password: 9fea575b6a0d4668c666a4b111d7784ca062496a4570715e0d5120714b9b3f90
+                SSID:
+                    password: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+            dhcp4: true
+            optional: true
+```
+
+# YDLidar Setup
+- Install dependency
+```
+sudo apt install cmake pkg-config
+sudo apt-get install python swig
+sudo apt-get install python-pip
+```
+- Install YDLidar
+```
+cd ~
+git clone https://github.com/YDLIDAR/YDLidar-SDK.git
+cd YDLidar-SDK
+mkdir build
+cd build
+cmake ..
+make
+sudo make install
+```
+# RPLidar Setup
+- Install RPLidar
+```
+git clone -b ros2 https://github.com/Slamtec/rplidar_ros.git
+colcon build
+```
+# UDEV Setup
+udev rule setup for Arduino nano and YDLidar
+```
+sudo nano /etc/udev/rules.d/90-babybot.rules
+```
+- Input the lines below
+```
+SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="0843", ATTRS{idProduct}=="5740", MODE="0666", SYMLINK+="arduino"
+KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", MODE:="0777", SYMLINK+="ydlidar"
+```
+- restart the udev service
+```
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
