@@ -439,7 +439,7 @@ ros2 launch babybot_description display.launch.py
 </robot>
 ```
 
-- Create "gazebo.xacro" file, add below for Gazebo differential drive simulation. This will simulate two-wheel differential drive.
+- Create "babybot_gazebo.xacro" file, add below for Gazebo differential drive simulation. This will simulate two-wheel differential drive.
 ```
 <?xml version="1.0"?>
 
