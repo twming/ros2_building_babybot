@@ -98,6 +98,120 @@ sudo udevadm trigger
 # ROS2 Building BabyBot
 
 ### URDF of BabyBot
+- Create a 'urdf' folder in the package, then create a new file babybot.urdf.xacro to add below. The robot name is babybot.
+- Define the link of robot
+```
+<?xml version="1.0"?>
+
+<robot name="babybot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <link name="base_footprint"/>
+
+    <link name="base_link">
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/base_link.STL"/>
+            </geometry>
+        </visual>
+    </link>
+
+    <link name="wheel_right_link">
+        <visual>
+            <origin rpy="1.57 0 0" xyz="0 0 0"/>
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/wheel_right_link.STL"/>
+            </geometry>
+        </visual>
+    </link>
+
+    <link name="wheel_left_link">
+        <visual>
+            <origin rpy="-1.57 0 0" xyz="0 0 0"/>
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/wheel_left_link.STL"/>
+            </geometry>
+        </visual>
+    </link>
+
+    <link name="caster_front_link">
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0" />
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/caster_front_link.STL"/>
+            </geometry>
+        </visual>
+    </link>
+
+    <link name="caster_rear_link">
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0" />
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/caster_rear_link.STL"/>
+            </geometry>
+        </visual>
+    </link>
+
+</robot>
+```
+- Define the joints between links
+```
+    <joint name="base_joint" type="fixed">
+        <parent link="base_footprint"/>
+        <child link="base_link"/>
+        <origin rpy="0 0 0" xyz="0 0 0.033"/>
+    </joint>
+
+    <joint name="wheel_right_joint" type="continuous">
+        <parent link="base_link"/>
+        <child link="wheel_right_link"/>
+        <axis xyz="0 1 0"/>
+        <origin rpy="0 0 0" xyz="0 -0.07 0"/>
+    </joint>
+
+    <joint name="wheel_left_joint" type="continuous">
+        <parent link="base_link"/>
+        <child link="wheel_left_link"/>
+        <axis xyz="0 1 0"/>
+        <origin rpy="0 0 0" xyz="0 0.07 0"/>
+    </joint>
+
+    <joint name="caster_front_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="caster_front_link"/>
+        <origin rpy="0 0 0" xyz="0.04755 0 -0.0275"/>
+    </joint>
+
+    <joint name="caster_rear_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="caster_rear_link"/>
+        <origin rpy="0 0 0" xyz="-0.04755 0 -0.0275"/>
+    </joint>
+```
+- Update CMakeLists.txt to install 'urdf' folder. Add below lines to CMakeLists.txt
+```
+install(
+   DIRECTORY urdf 
+   DESTINATION share/${PROJECT_NAME}/
+)
+```
+- Colcon build the package and source the setup.bash
+- Launch it in ROS RViz using robot_state_publisher and joint_state_publisher_gui
+Terminal 1:
+```
+ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share babybot_description`/urdf/babybot.urdf.xacro)"
+```
+Terminal 2:
+```
+ros2 run joint_state_publisher_gui joint_state_publisher_gui
+```
+Terminal 3:
+```
+ros2 run rviz2 rviz2
+```
+- Add 'RobotModel' and 'TF' to RViz. You need to set RobotModel 'Fixed Frame' to "base_footprint", "Description Topic" to "/robot_description",
+- Fixed Frame: base_footprint_link
+- Description Topic: /robot_description
 
 ### Control in Gazebo
 
