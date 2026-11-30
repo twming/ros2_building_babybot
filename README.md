@@ -531,7 +531,7 @@ ros2 launch babybot_description display.launch.py
 
 Terminal 1:
 ```
-ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share autocar_description`/urdf/babybot.urdf.xacro)"
+ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share babybot_description`/urdf/babybot.urdf.xacro)"
 ```
 Terminal 2:
 ```
@@ -722,7 +722,7 @@ angular:
   y: 0.0
   z: 0.0"
 ```
-#### 6. Launch file for autocar in Gazebo
+#### 6. Launch file for babybot in Gazebo
 > [!IMPORTANT]
 > - create a launch file "gazebo.launch.py"
 
@@ -805,7 +805,7 @@ def generate_launch_description():
     spawn_robot = Node(
         package="gazebo_ros",
         executable="spawn_entity.py",
-        arguments=["-entity","babybot","-topic","robot_description","-y","0.5"],
+        arguments=["-entity","babybot_robot","-topic","robot_description","-y","0.5"],
         output="screen"
     )
 
