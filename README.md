@@ -214,38 +214,62 @@ ros2 run rviz2 rviz2
 - Fixed Frame: base_footprint
 - Description Topic: /robot_description
 
-
-#### 2 RViz Configuration Setup and Saving
-
+#### 2. RViz Configuration Setup and Saving
 - Create "rviz" folder in the babybot_description package
 - Save the RViz view/config to rviz folder, file name "display.rviz".
 
-### 2.3: Launch file for autocar in RViz
+#### 3. Launch file for babybot in RViz
 
 > [!IMPORTANT]
 > - It is good to run multiple nodes (robot_state_publisher, joint_state_publisher and rviz2) using a launch file.
-> - Create a launch folder and autocar_display.launch, then launch it. 
+> - Create a launch folder and display.launch.py, then launch it. 
 
-1. Create a "launch" folder, then add "autocar_display.launch" file to the folder.
-2. Add the "autocar_display.launch" content as below, save the file.
+- Create a "launch" folder, then add "display.launch.py" file to the folder.
+- Add the "display.launch.py" content as below, save the file.
 ```
-<launch>
-    <let name="urdf_path" value="$(find-pkg-share autocar_description)/urdf/autocar.xacro" />
-    <let name="rviz_path" value="$(find-pkg-share autocar_description)/rviz/autocar.rviz" />
+from launch import LaunchDescription
+from launch_ros.actions import Node
+from launch.actions import DeclareLaunchArgument
+import os
+from ament_index_python.packages import get_package_share_directory
+from launch_ros.parameter_descriptions import ParameterValue
+from launch.substitutions import Command, LaunchConfiguration
+
+def generate_launch_description():
+
+    model_arg = DeclareLaunchArgument(
+        name="model",
+        default_value=os.path.join(get_package_share_directory("babybot_description"),"urdf","babybot.urdf.xacro"),
+    )
+
+    robot_description = ParameterValue(Command(["xacro ",LaunchConfiguration("model")]),value_type=str)
     
-    <node pkg="robot_state_publisher" exec="robot_state_publisher">
-        <param name="robot_description" value="$(command 'xacro $(var urdf_path)')" />
-    </node>
+    robot_state_publisher = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        parameters=[{"robot_description": robot_description}]
+    )
 
-    <node pkg="joint_state_publisher_gui" exec="joint_state_publisher_gui" />
+    joint_state_publisher_gui = Node(
+        package="joint_state_publisher_gui",
+        executable="joint_state_publisher_gui"
+    )
 
-    <!--node pkg="rviz2" exec="rviz2" output="screen"/-->
-
-    <node pkg="rviz2" exec="rviz2" output="screen"
-        args="-d $(var rviz_path)" />
-</launch>
+    rviz_node =Node(
+        package="rviz2",
+        executable="rviz2",
+        name="rviz2",
+        output="screen",
+        arguments=["-d",os.path.join(get_package_share_directory("babybot_description"),"rviz","display.rviz")]
+    )
+    return LaunchDescription([
+        model_arg,
+        robot_state_publisher,
+        joint_state_publisher_gui,
+        rviz_node
+    ])
 ```
-3. Update "rviz" and "launch" in CMakeLists.txt
+- Update "rviz" and "launch" in CMakeLists.txt
 ```
 install (
   DIRECTORY urdf rviz launch
@@ -253,45 +277,231 @@ install (
 
 )
 ```
-4. Colcon build and launch
+- Colcon build and launch
 ```
-ros2 launch autocar_description autocar_display.launch
+ros2 launch babybot_description display.launch.py
 ```
-### 2.4: autocar Differential Drive and Simulation in Gazebo
-1. Create "common_properties.xacro" file in urdf folder, add below for inertial simulation.
+
+#### 4. babybot Differential Drive and Simulation in Gazebo
+1. Create "babybot_gazebo.xacro" file in urdf folder, add below for inertial simulation.
 ```
 <?xml version="1.0"?>
 
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-    <xacro:macro name="box_inertia" params="m l w h xyz rpy">
-        <inertial>
-            <origin xyz="${xyz}" rpy="${rpy}" />
-            <mass value="${m}" />
-            <inertia ixx="${(m/12)*(h*h+l*l)}" ixy="0" ixz="0"
-                iyy="${(m/12)*(w*w+l*l)}" iyz="0"
-                izz="${(m/12)*(w*w+h*h)}" />
-        </inertial>
-    </xacro:macro>
+<robot name="babybot" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-    <xacro:macro name="sphere_inertia" params="m r xyz rpy">
-        <inertial>
-            <origin xyz="${xyz}" rpy="${rpy}" />
-            <mass value="${m}" />
-            <inertia ixx="${(2*m/5)*(r*r)}" ixy="0" ixz="0"
-                iyy="${(2*m/5)*(r*r)}" iyz="0"
-                izz="${(2*m/5)*(r*r)}" /> 
-        </inertial>
-    </xacro:macro>
+    <!-- is_sim : True/False use Gazebo controller or babybot_firmware -->
+    <xacro:arg name="is_sim" default="true"/>
 
-    <xacro:macro name="cylinder_inertia" params="m r h xyz rpy">
+    <!-- Gazebo Simulation-->
+    <xacro:if value="$(arg is_sim)">   
+        <xacro:include filename="$(find babybot_description)/urdf/babybot_gazebo.xacro"/>
+    </xacro:if>
+
+    <!-- real robot -->
+    <xacro:unless value="$(arg is_sim)">
+        <xacro:include filename="$(find babybot_description)/urdf/babybot_ros2_control.xacro"/>
+    </xacro:unless>
+
+    <link name="base_footprint"/>
+
+    <link name="base_link">
         <inertial>
-            <origin xyz="${xyz}" rpy="${rpy}" />
-            <mass value="${m}" />
-            <inertia ixx="${(m/12)*(3*r*r+h*h)}" ixy="0" ixz="0"
-                iyy="${(m/12)*(3*r*r+h*h)}" iyz="0"
-                izz="${(m/1)*(r*r)}" /> 
+            <origin xyz="0 0 0.04" rpy="0.0 0.25 0.3" />
+            <mass value="8.2573504e-01"/>
+            <inertia ixx="2.2124416e-02" ixy="-1.2294101e-04" ixz="3.4938785e-04"
+                     iyy="2.1193702e-02" iyz="-5.0120904e-05"
+                     izz="2.0064271e-02" />
         </inertial>
-    </xacro:macro>
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/base_link.STL"/>
+            </geometry>
+        </visual>
+        <collision>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/base_link.STL"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <joint name="base_joint" type="fixed">
+        <parent link="base_footprint"/>
+        <child link="base_link"/>
+        <origin rpy="0 0 0" xyz="0 0 0.033"/>
+    </joint>
+
+    <link name="wheel_right_link">
+        <inertial>
+            <origin xyz="0 -0.014 0" rpy="0 0 0" />
+            <mass value="0.0530086090966721" />
+            <inertia ixx="1.88176298336665E-05" ixy="-4.8444933029987E-10" ixz="1.88163708851143E-08"
+                     iyy="3.11510738647764E-05" iyz="-6.93560663069607E-11"
+                     izz="1.8801969558182E-05" />
+        </inertial>
+        <visual>
+            <origin rpy="1.57 0 0" xyz="0 0 0"/>
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/wheel_right_link.STL"/>
+            </geometry>
+        </visual>
+        <collision>
+            <origin xyz="0 -0.015 0" rpy="1.57 0 0"/>
+            <geometry>
+                <sphere radius="0.033"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <joint name="wheel_right_joint" type="continuous">
+        <parent link="base_link"/>
+        <child link="wheel_right_link"/>
+        <axis xyz="0 1 0"/>
+        <origin rpy="0 0 0" xyz="0 -0.07 0"/>
+    </joint>
+
+    <link name="wheel_left_link">
+        <inertial>
+            <origin xyz="0 0.014 0" rpy="0 0 0" />
+            <mass value="0.0530086043217644" />
+            <inertia ixx="1.8792911368909E-05"  ixy="3.31256392204584E-10" ixz="-1.14082001662767E-08"
+                     iyy="3.11510738759073E-05" iyz="-3.60499245082192E-10"
+                     izz="1.88266886146847E-05" />
+        </inertial>
+        <visual>
+            <origin rpy="-1.57 0 0" xyz="0 0 0"/>
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/wheel_left_link.STL"/>
+            </geometry>
+        </visual>
+        <collision>
+            <origin xyz="0 0.015 0" rpy="1.57 0 0"/>
+            <geometry>
+                <sphere radius="0.033"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <joint name="wheel_left_joint" type="continuous">
+        <parent link="base_link"/>
+        <child link="wheel_left_link"/>
+        <axis xyz="0 1 0"/>
+        <origin rpy="0 0 0" xyz="0 0.07 0"/>
+    </joint>
+
+    <link name="caster_front_link">
+        <inertial>
+            <origin xyz="3.89968128948481E-07 2.40073004698083E-07 0.00219173397061506" rpy="0 0 0" />
+            <mass value="1.44379265037903E-06" />
+            <inertia ixx="7.23075276010246E-11" ixy="-6.10956883467859E-16" ixz="2.22849693525031E-15"
+                     iyy="3.8713793085917E-11"  iyz="2.93909858781952E-15"
+                     izz="1.00967486676306E-10" />
+        </inertial>
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0" />
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/caster_front_link.STL"/>
+            </geometry>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <sphere radius="0.005"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <joint name="caster_front_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="caster_front_link"/>
+        <origin rpy="0 0 0" xyz="0.04755 0 -0.0275"/>
+    </joint>
+
+    <link name="caster_rear_link">
+        <inertial>
+            <origin xyz="3.8996812895542E-07 2.40073004698083E-07 0.00219173397061509" rpy="0 0 0" />
+            <mass value="1.44379265037902E-06" />
+            <inertia ixx="7.23075276010246E-11" ixy="-6.10956872363424E-16" ixz="2.22849693527207E-15"
+                     iyy="3.87137930859167E-11" iyz="2.939098587861E-15"
+                     izz="1.00967486676306E-10" />
+        </inertial>
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0" />
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/caster_rear_link.STL"/>
+            </geometry>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <sphere radius="0.005"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <joint name="caster_rear_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="caster_rear_link"/>
+        <origin rpy="0 0 0" xyz="-0.04755 0 -0.0275"/>
+    </joint>
+
+    <link name="imu_link">
+        <inertial>
+          <origin xyz="-0.00552433659106688 0.000168210391520346 0.000514000497342681" rpy="0 0 0" />
+          <mass value="0.000528415362211671" />
+          <inertia ixx="1.46176048428261E-08" ixy="1.40015117949421E-10" ixz="-1.99633872937403E-12"
+                   iyy="8.59662482954888E-09" iyz="7.52375112767959E-12"
+                   izz="2.30279421279312E-08" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/imu_link.STL" />
+            </geometry>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://babybot_description/meshes/imu_link.STL" />
+            </geometry>
+        </collision>
+    </link>
+      
+    <joint name="imu_joint" type="fixed">
+        <origin xyz="0 0 0.07" rpy="0 0 0" />
+        <parent link="base_link" />
+        <child link="imu_link" />
+    </joint>
+
+  <link name="laser_link">
+    <inertial>
+      <origin xyz="-0.011945780406062 -0.000381929217680526 -0.0170649378129477" rpy="0 0 0" />
+      <mass value="0.073084435549317" />
+      <inertia ixx="1.96074931730795E-05" ixy="-3.62091076640009E-07" ixz="4.28230084046735E-07"
+               iyy="2.40983835136327E-05" iyz="1.50180909250652E-08"
+               izz="4.14184164228595E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://babybot_description/meshes/laser_link.STL" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://babybot_description/meshes/laser_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="laser_joint" type="fixed">
+    <origin xyz="-0.0050526 -0.0023221 0.1208" rpy="0 0 3.14" />
+    <parent link="base_link" />
+    <child link="laser_link" />
+    <axis xyz="0 0 0" />
+  </joint>
 
 </robot>
 ```
