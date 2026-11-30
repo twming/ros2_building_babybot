@@ -98,7 +98,8 @@ sudo udevadm trigger
 # ROS2 Building BabyBot
 
 ### URDF of BabyBot
-- Create a 'urdf' folder in the package, then create a new file babybot.urdf.xacro to add below. The robot name is babybot.
+#### 1. BabyBot URDF and Simulation in RViz
+- Create a "urdf" folder in the babybot_description package, then create a new file babybot.urdf.xacro to add below. The robot name is babybot.
 - Define the link of robot
 ```
 <?xml version="1.0"?>
@@ -188,7 +189,7 @@ sudo udevadm trigger
         <origin rpy="0 0 0" xyz="-0.04755 0 -0.0275"/>
     </joint>
 ```
-- Update CMakeLists.txt to install 'urdf' folder. Add below lines to CMakeLists.txt
+- Update CMakeLists.txt to install "urdf" folder. Add below lines to CMakeLists.txt
 ```
 install(
    DIRECTORY urdf 
@@ -209,9 +210,358 @@ Terminal 3:
 ```
 ros2 run rviz2 rviz2
 ```
-- Add 'RobotModel' and 'TF' to RViz. You need to set RobotModel 'Fixed Frame' to "base_footprint", "Description Topic" to "/robot_description",
-- Fixed Frame: base_footprint_link
+- Add "RobotModel" and "TF" to RViz. You need to set RobotModel "Fixed Frame" to "base_footprint", "Description Topic" to "/robot_description",
+- Fixed Frame: base_footprint
 - Description Topic: /robot_description
+
+
+#### 2 RViz Configuration Setup and Saving
+
+- Create "rviz" folder in the babybot_description package
+- Save the RViz view/config to rviz folder, file name "display.rviz".
+
+### 2.3: Launch file for autocar in RViz
+
+> [!IMPORTANT]
+> - It is good to run multiple nodes (robot_state_publisher, joint_state_publisher and rviz2) using a launch file.
+> - Create a launch folder and autocar_display.launch, then launch it. 
+
+1. Create a "launch" folder, then add "autocar_display.launch" file to the folder.
+2. Add the "autocar_display.launch" content as below, save the file.
+```
+<launch>
+    <let name="urdf_path" value="$(find-pkg-share autocar_description)/urdf/autocar.xacro" />
+    <let name="rviz_path" value="$(find-pkg-share autocar_description)/rviz/autocar.rviz" />
+    
+    <node pkg="robot_state_publisher" exec="robot_state_publisher">
+        <param name="robot_description" value="$(command 'xacro $(var urdf_path)')" />
+    </node>
+
+    <node pkg="joint_state_publisher_gui" exec="joint_state_publisher_gui" />
+
+    <!--node pkg="rviz2" exec="rviz2" output="screen"/-->
+
+    <node pkg="rviz2" exec="rviz2" output="screen"
+        args="-d $(var rviz_path)" />
+</launch>
+```
+3. Update "rviz" and "launch" in CMakeLists.txt
+```
+install (
+  DIRECTORY urdf rviz launch
+  DESTINATION share/${PROJECT_NAME}/
+
+)
+```
+4. Colcon build and launch
+```
+ros2 launch autocar_description autocar_display.launch
+```
+### 2.4: autocar Differential Drive and Simulation in Gazebo
+1. Create "common_properties.xacro" file in urdf folder, add below for inertial simulation.
+```
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:macro name="box_inertia" params="m l w h xyz rpy">
+        <inertial>
+            <origin xyz="${xyz}" rpy="${rpy}" />
+            <mass value="${m}" />
+            <inertia ixx="${(m/12)*(h*h+l*l)}" ixy="0" ixz="0"
+                iyy="${(m/12)*(w*w+l*l)}" iyz="0"
+                izz="${(m/12)*(w*w+h*h)}" />
+        </inertial>
+    </xacro:macro>
+
+    <xacro:macro name="sphere_inertia" params="m r xyz rpy">
+        <inertial>
+            <origin xyz="${xyz}" rpy="${rpy}" />
+            <mass value="${m}" />
+            <inertia ixx="${(2*m/5)*(r*r)}" ixy="0" ixz="0"
+                iyy="${(2*m/5)*(r*r)}" iyz="0"
+                izz="${(2*m/5)*(r*r)}" /> 
+        </inertial>
+    </xacro:macro>
+
+    <xacro:macro name="cylinder_inertia" params="m r h xyz rpy">
+        <inertial>
+            <origin xyz="${xyz}" rpy="${rpy}" />
+            <mass value="${m}" />
+            <inertia ixx="${(m/12)*(3*r*r+h*h)}" ixy="0" ixz="0"
+                iyy="${(m/12)*(3*r*r+h*h)}" iyz="0"
+                izz="${(m/1)*(r*r)}" /> 
+        </inertial>
+    </xacro:macro>
+
+</robot>
+```
+2. Add below lines to the respective links after "collision" tag. These help to simulate the moment of inertia in the real-world.
+```
+<xacro:box_inertia m="5.0" l="${base_length}" w="${base_width}" h="${base_height}" xyz="0 0 ${base_height/2.0}" rpy="0 0 0" />
+
+<xacro:cylinder_inertia m="1.0" r="${wheel_radius}" h="${wheel_length}" xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
+
+<xacro:cylinder_inertia m="1.0" r="${wheel_radius}" h="${wheel_length}" xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
+
+<xacro:sphere_inertia m="0.5" r="${wheel_radius/2.0}" xyz="0 0 0" rpy="${-pi/2.0} 0 0" />
+```
+<img src="https://github.com/twming/ros2_master_tutorial/blob/main/img/collision_tag.png" alt="Inertia" width="600">
+
+3. Create "gazebo.xacro" file, add below for Gazebo differential drive simulation. This will simulate two-wheel differential drive.
+```
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <gazebo reference="base_link">
+        <material>Gazebo/Green</material>
+    </gazebo>
+
+    <gazebo reference="right_wheel_link">
+        <material>Gazebo/Blue</material>
+    </gazebo>
+
+    <gazebo reference="left_wheel_link">
+        <material>Gazebo/Blue</material>
+    </gazebo>
+
+    <gazebo reference="caster_wheel_link">
+        <material>Gazebo/Red</material>
+        <mu1 value="0.1" />
+        <mu2 value="0.1" />
+    </gazebo>
+
+    <gazebo>
+        <plugin name="diff_drive_control" filename="libgazebo_ros_diff_drive.so">
+
+            <!-- Update rate in Hz -->
+            <update_rate>50</update_rate>
+
+            <!-- wheels -->
+            <left_joint>base_left_wheel_joint</left_joint>
+            <right_joint>base_right_wheel_joint</right_joint>
+
+            <!-- kinematics -->
+            <wheel_separation>0.45</wheel_separation>
+            <wheel_diameter>0.2</wheel_diameter>
+
+            <!-- output -->
+            <publish_odom>true</publish_odom>
+            <publish_odom_tf>true</publish_odom_tf>
+            <publish_wheel_tf>true</publish_wheel_tf>
+
+            <odometry_topic>odom</odometry_topic>
+            <odometry_frame>odom</odometry_frame>
+            <robot_base_frame>base_footprint_link</robot_base_frame>
+
+        </plugin>
+    </gazebo>
+</robot>
+```
+4. Before complete, we need to include both "common_properties.xacro" and "gazebo.xacro" in the "autocar.xacro" file.
+```
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="autocar">
+    <xacro:include filename="common_properties.xacro" />
+    <xacro:include filename="gazebo.xacro" />
+</robot>
+```
+5. Colcon build the package and source the setup.bash
+6. Launch Gazebo Simulation
+
+Terminal 1:
+```
+ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share autocar_description`/urdf/autocar.xacro)"
+```
+Terminal 2:
+```
+ros2 launch gazebo_ros gazebo.launch.py
+```
+Terminal 3:
+```
+ros2 run gazebo_ros spawn_entity.py -topic robot_description -entity my_robot
+```
+<img src="https://github.com/twming/ros2_master_tutorial/blob/main/img/gazebo.png" alt="Gazebo" width="600">
+
+> [!TIP]
+> Control your robot using topic /cmd_vel.
+> 
+```
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "linear:
+  x: 0.2
+  y: 0.0
+  z: 0.0
+angular:
+  x: 0.0
+  y: 0.0
+  z: 0.2"
+```
+
+### 2.5: autocar Lidar and Imu Simulation in Gazebo
+1. Add laser_link and imu_link to "autocar.xacro" file.
+```
+    <link name="laser_link">
+        <visual>
+            <geometry>
+                <cylinder radius="0.02" length="0.01"/>
+            </geometry>
+            <origin xyz="0 0 0.005" rpy="0 0 0" />
+            <material name="red"/>
+        </visual>
+        <collision>
+            <geometry>
+                <cylinder radius="0.01" length="0.01"/>
+            </geometry>
+        </collision>
+        <xacro:cylinder_inertia m="0.1" r="0.05" h="0.04" xyz="0 0 0" rpy="0 0 0" />
+    </link>
+
+    <link name="imu_link">
+        <visual>
+            <geometry>
+                <box size="0.01 0.01 0.005"/>
+            </geometry>
+            <origin xyz="0 0 0.015" rpy="0 0 0" />
+            <material name="red"/>
+        </visual>        
+    </link>
+```
+2. Add base_laser_joint and imu_base_imu_joint to "autocar.xacro" file.
+```
+    <joint name="base_laser_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="laser_link"/>
+        <origin xyz="${-base_length/3.0} 0 ${base_height}" rpy="0 0 0"/>
+    </joint>
+ 
+    <joint name="base_imu_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="imu_link"/>
+        <origin xyz="0 0 -0.0025" rpy="0 0 0" />
+    </joint>
+```
+3. Add color for laser and imu link in "gazebo.xacro".
+```
+    <gazebo reference="laser_link">
+        <material>Gazebo/Red</material>
+    </gazebo>
+    
+    <gazebo reference="imu_link">
+        <material>Gazebo/Red</material>
+    </gazebo>
+```
+4. Add ros plugin for laser and imu link in "gazebo.xacro"
+```
+    <gazebo reference="laser_link">
+        <sensor name="laser" type="ray">
+            <pose> 0 0 0 0 0 0 </pose>
+            <visualize>true</visualize>
+            <update_rate>10</update_rate>
+            <ray> 
+                <scan>
+                    <horizontal>
+                        <samples>360</samples>
+                        <min_angle>-3.14</min_angle>
+                        <max_angle>3.14</max_angle>
+                    </horizontal>
+                </scan>
+                <range>
+                    <min>0.3</min>
+                    <max>12</max>
+                </range>
+            </ray>
+            <plugin name="laser" filename="libgazebo_ros_ray_sensor.so">
+                <output_type>sensor_msgs/LaserScan</output_type>
+                <frame_name>laser_link</frame_name>
+            </plugin>
+        </sensor>
+    </gazebo>
+
+    <gazebo reference="imu_link">
+        <sensor name="imu_sensor" type="imu">
+            <always_on>true</always_on>
+            <update_rate>100</update_rate>
+            <visualize>true</visualize>
+            <imu>
+                <angular_velocity>
+                    <x>
+                        <noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev><bias_mean>0.0000075</bias_mean><bias_stddev>0.0000008</bias_stddev></noise>
+                    </x>
+                    <y>
+                        <noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev><bias_mean>0.0000075</bias_mean><bias_stddev>0.0000008</bias_stddev></noise>
+                    </y>
+                    <z>
+                        <noise type="gaussian"><mean>0.0</mean><stddev>2e-4</stddev><bias_mean>0.0000075</bias_mean><bias_stddev>0.0000008</bias_stddev></noise>
+                    </z>
+                </angular_velocity>
+                <linear_acceleration>
+                    <x>
+                        <noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise>
+                    </x>
+                    <y>
+                        <noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise>
+                    </y>
+                    <z>
+                        <noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev><bias_mean>0.1</bias_mean><bias_stddev>0.001</bias_stddev></noise>
+                    </z>
+                </linear_acceleration>
+            </imu>
+            <plugin name="imu" filename="libgazebo_ros_imu_sensor.so">
+                <initial_orientation_as_reference>false</initial_orientation_as_reference>
+            </plugin>
+        </sensor>
+    </gazebo>
+```
+5. Launch Gazebo Simulation with turtlebot3_world.world
+
+
+Terminal 1:
+```
+ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share autocar_description`/urdf/autocar.xacro)"
+```
+Terminal 2:
+```
+ros2 launch gazebo_ros gazebo.launch.py world:=/opt/ros/humble/share/turtlebot3_gazebo/worlds/turtlebot3_world.world
+```
+Terminal 3:
+```
+ros2 run gazebo_ros spawn_entity.py -topic robot_description -entity my_robot -x -2.0 -y -0.5
+```
+6. Move the robot
+```
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "linear:
+  x: 0.08
+  y: 0.0
+  z: 0.0
+angular:
+  x: 0.0
+  y: 0.0
+  z: 0.0"
+```
+### 2.6 Launch file for autocar in Gazebo
+> [!IMPORTANT]
+> - create a launch file "autocar_gazebo.launch"
+
+```
+<launch>
+    <let name="urdf_path" value="$(find-pkg-share autocar_description)/urdf/autocar.xacro" />
+
+    <node pkg="robot_state_publisher" exec="robot_state_publisher">
+        <param name="robot_description" value="$(command 'xacro $(var urdf_path)')" />
+    </node>
+
+    <include file="$(find-pkg-share gazebo_ros)/launch/gazebo.launch.py">
+        <arg name="world" value="$(find-pkg-share turtlebot3_gazebo)/worlds/turtlebot3_world.world" />
+    </include>
+    
+    <node pkg="gazebo_ros" exec="spawn_entity.py"
+        args=" -topic robot_description -entity my_robot -x -2.0 -y -0.5" />
+
+</launch>
+```
+> [!TIP]
+> You have learn how to teleop the turtlebot3, use the turtlebot3_teleop to move it.
+___
+
+
 
 ### Control in Gazebo
 
