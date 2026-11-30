@@ -101,6 +101,56 @@ sudo udevadm trigger
 
 ### Control in Gazebo
 
+Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
+```
+joy_teleop:
+  ros__parameters:
+    move:
+      type: topic
+      interface_type: geometry_msgs/msg/TwistStamped
+      topic_name: diffdrive_controller/cmd_vel
+
+      deadman_buttons: [5]
+
+      axis_mappings:
+        twist-linear-x:
+          axis: 1
+          scale: 1.0
+          offset: 0.0
+        twist-angular-z:
+          axis: 0
+          scale: 1.0
+          offset: 0.0
+```
+Joystick without TimeStamp (geometry_msgs/msg/Twist), also need to turn off the 'use_stamped_vel: true' in diffdrive_controller
+```
+joy_teleop:
+  ros__parameters:
+    move:
+      type: topic
+      interface_type: geometry_msgs/msg/Twist
+      topic_name: /cmd_vel
+
+      deadman_buttons: [5]
+
+      axis_mappings:
+        linear-x:
+          axis: 1
+          scale: 0.3
+          offset: 0.0
+        angular-z:
+          axis: 0
+          scale: 1.0
+          offset: 0.0
+```
+set 'use_stamped_vel' to false
+```
+diffdrive_controller:
+  ros__parameters:
+    type: diff_drive_controller/DiffDriveController
+    use_stamped_vel: false
+```
+
 ### Design Hardwawre Interface with Arduino Nano
 
 ### Bring Up BabyBot
