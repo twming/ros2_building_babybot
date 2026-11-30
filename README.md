@@ -189,10 +189,10 @@ sudo udevadm trigger
         <origin rpy="0 0 0" xyz="-0.04755 0 -0.0275"/>
     </joint>
 ```
-- Update CMakeLists.txt to install "urdf" folder. Add below lines to CMakeLists.txt
+- Update CMakeLists.txt to install "urdf" and "meshes" folders. Add below lines to CMakeLists.txt
 ```
 install(
-   DIRECTORY urdf 
+   DIRECTORY urdf meshes
    DESTINATION share/${PROJECT_NAME}/
 )
 ```
