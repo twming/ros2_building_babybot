@@ -1,7 +1,7 @@
 
 # ROS2 Building BabyBot
 ### BabyBot URDF and Simulations
-#### 1. BabyBot URDF Definition
+#### 1. BabyBot URDF Definition and Robot Model Simulation in RViz
 - Create a "urdf" folder in the babybot_description package
 - Create a new file "babybot.urdf.xacro" and add below content. The robot name is babybot.
 - Define the link of robot
@@ -101,28 +101,28 @@ install(
 ```
 - Colcon build the package and source the setup.bash
 - Launch it in ROS RViz using robot_state_publisher and joint_state_publisher_gui
-  - Terminal 1:
+- Terminal 1:
 ```
 ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share babybot_description`/urdf/babybot.urdf.xacro)"
 ```
-  - Terminal 2:
+- Terminal 2:
 ```
 ros2 run joint_state_publisher_gui joint_state_publisher_gui
 ```
-  - Terminal 3:
+- Terminal 3:
 ```
 ros2 run rviz2 rviz2
 ```
 - Add "RobotModel" and "TF" to RViz. You need to set RobotModel "Fixed Frame" to "base_footprint", "Description Topic" to "/robot_description",
-- Fixed Frame: base_footprint
-- Description Topic: /robot_description
+  - Fixed Frame: base_footprint
+  - Description Topic: /robot_description
 
 #### 2. RViz Configuration Setup and Saving
+- With above RViz (Terminal 3) running
 - Create "rviz" folder in the babybot_description package
 - Save the RViz view/config to rviz folder, file name "display.rviz".
 
-#### 3. Launch file for babybot in RViz
-
+#### 3. Launch file for BabyBot in RViz
 - Create a "launch" folder, then add "display.launch.py" file to the folder.
 - Add the "display.launch.py" content as below, save the file.
 ```
@@ -169,13 +169,11 @@ def generate_launch_description():
         rviz_node
     ])
 ```
-
 - Update "rviz" and "launch" in CMakeLists.txt
 ```
 install (
   DIRECTORY urdf meshes rviz launch
   DESTINATION share/${PROJECT_NAME}/
-
 )
 ```
 - Colcon build and launch
@@ -185,14 +183,14 @@ ros2 launch babybot_description display.launch.py
 
 > [!IMPORTANT]
 > - It is good to run multiple nodes (robot_state_publisher, joint_state_publisher and rviz2) using a launch file.
-> - Create a launch folder and display.launch.py, then launch it. 
+> - Instead of running multiple nodes in many terminals, use a launch file.
 
 
-#### 4. babybot Differential Drive and Simulation in Gazebo
+#### 4. Babybot Differential Drive and Simulation in Gazebo
 - Add "collision" and "inertial" tags to each "link". These help to simulate the moment of inertia when each link collides at the collision boundary in the real-world.
+- Replace below in the "babybot.urdf.xacro" file.
 ```
 <?xml version="1.0"?>
-
 <robot name="babybot" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
     <link name="base_footprint"/>
@@ -341,11 +339,9 @@ ros2 launch babybot_description display.launch.py
 
 </robot>
 ```
-
-- Create "babybot_gazebo.xacro" file, add below for Gazebo differential drive simulation. This will simulate two-wheel differential drive.
+- Create "babybot_gazebo.xacro" file in "urdf" folder, add below for Gazebo differential drive simulation. This will simulate two-wheel differential drive.
 ```
 <?xml version="1.0"?>
-
 <robot name="babybot" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
     <gazebo reference="base_link">
@@ -433,22 +429,21 @@ ros2 launch babybot_description display.launch.py
     </xacro:if>
 ```
 - Colcon build the package and source the setup.bash
-- Launch Gazebo Simulation
-
-Terminal 1:
+- Launch Gazebo simulation and spawn the BabyBot.
+- Terminal 1:
 ```
 ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share babybot_description`/urdf/babybot.urdf.xacro)"
 ```
-Terminal 2:
+- Terminal 2:
 ```
 export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:$HOME/dev_ws/install/babybot_description/share
 ros2 launch gazebo_ros gazebo.launch.py
 ```
-Terminal 3:
+- Terminal 3:
 ```
 ros2 run gazebo_ros spawn_entity.py -topic robot_description -entity babybot_robot
 ```
-
+- Terminal 4:
 > [!TIP]
 > Control your robot using topic /cmd_vel.
 > 
@@ -463,8 +458,8 @@ angular:
   z: 0.2"
 ```
 
-### 5. babybot Lidar and Imu Simulation in Gazebo
-- Add laser and imu links and joints to "babybot.urdf.xacro" file.
+### 5. BabyBot Lidar and Imu Simulation in Gazebo
+- Add laser and imu links and joints to the bottom of "babybot.urdf.xacro" file.
 ```
     <link name="imu_link">
         <inertial>
@@ -523,8 +518,7 @@ angular:
       <axis xyz="0 0 0" />
     </joint>
 ```
-
-- Add ros plugin for laser and imu links in "babybot_gazebo.xacro"
+- Add ros plugin for laser and imu links in the bottom of "babybot_gazebo.xacro"
 ```
     <gazebo reference="imu_link">
         <material>Gazebo/Red</material>
@@ -603,22 +597,22 @@ angular:
         </sensor>
     </gazebo>
 ```
-- Launch Gazebo Simulation with turtlebot3_world.world
-
-Terminal 1:
+- Colcon build the package and source the setup.bash
+- Launch Gazebo Simulation with turtlebot3_world.world and spawn the robot at (x:-2.0, y:=0.5)
+- Terminal 1:
 ```
 ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share babybot_description`/urdf/babybot.urdf.xacro)"
 ```
-Terminal 2:
+- Terminal 2:
 ```
 export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:$HOME/dev_ws/install/babybot_description/share
 ros2 launch gazebo_ros gazebo.launch.py world:=`ros2 pkg prefix --share turtlebot3_gazebo`/worlds/turtlebot3_world.world
 ```
-Terminal 3:
+- Terminal 3:
 ```
 ros2 run gazebo_ros spawn_entity.py -topic robot_description -entity babybot_robot -x -2.0 -y -0.5
 ```
-- Move the robot
+- Terminal 4:
 ```
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "linear:
   x: 0.08
@@ -629,9 +623,9 @@ angular:
   y: 0.0
   z: 0.0"
 ```
-#### 6. Launch file for babybot in Gazebo
-- create a launch file "gazebo.launch.py" in "launch" folder
-
+#### 6. Launch file for BabyBot in Gazebo
+- Create a launch file "gazebo.launch.py" in "launch" folder
+- Add below content to the "gazebo.launch.py" file
 ```
 import os
 from os import pathsep
@@ -723,6 +717,10 @@ def generate_launch_description():
         start_gazebo_client,
         spawn_robot
     ])
+```
+- Colcon build the package and source the setup.bash
+```
+ros2 launch babybot_description gazebo.launch.py
 ```
 
 ### Control in Gazebo
