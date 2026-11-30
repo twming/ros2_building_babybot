@@ -270,7 +270,7 @@ def generate_launch_description():
 - Update "rviz" and "launch" in CMakeLists.txt
 ```
 install (
-  DIRECTORY urdf rviz launch
+  DIRECTORY urdf meshes rviz launch
   DESTINATION share/${PROJECT_NAME}/
 
 )
