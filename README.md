@@ -2,6 +2,11 @@
 # ROS2 Building BabyBot
 ### BabyBot URDF and Simulations
 #### 1. BabyBot URDF Definition and Robot Model Simulation in RViz
+- Create "babybot_description" package
+```
+cd ~/dev_ws/src
+ros2 pkg create babybot_description
+```
 - Create a "urdf" folder in the babybot_description package
 - Create a new file "babybot.urdf.xacro" and add below content. The robot name is babybot.
 - Define the link of robot
