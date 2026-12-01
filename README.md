@@ -730,12 +730,14 @@ ros2 launch babybot_description gazebo.launch.py
 
 ### BabyBot Hardware Interface Controller
 - Install the dependency packages
+```
+udo apt install libserial-dev
+```
 - Create new "babybot_firmware" package
 ```
 cd ~/dev_ws/src
 ros2 pkg create babybot_firmware
 ```
-- Create a "babybot_firmware" folder in the include folder
 - Create the header file "babybot_interface.hpp" in the include/babybot_firmware folder
 ```
 #ifndef BABYBOT_INTERFACE_HPP_
