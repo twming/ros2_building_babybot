@@ -733,6 +733,47 @@ ros2 launch babybot_description gazebo.launch.py
 ```
 udo apt install libserial-dev
 ```
+- Create new "babybot_ros2_control.xacro" file in urdf
+```
+<?xml version="1.0"?>
+<robot name="babybot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <ros2_control name="GazeboSystem" type="system">
+        <hardware>
+            <plugin>babybot_firmware/BabybotInterface</plugin>
+            <param name="port">/dev/ttyACM0</param>
+        </hardware>       
+
+        <joint name="wheel_left_joint">
+            <!-- set PWM value range from -1 to 1 -->
+            <command_interface name="velocity">
+                <param name="min">-1</param>
+                <param name="max">1</param>
+            </command_interface>
+            <state_interface name="position"/>
+            <state_interface name="velocity"/>
+        </joint>
+
+        <joint name="wheel_right_joint">
+            <!-- set PWM value range from -1 to 1 -->
+            <command_interface name="velocity">
+                <param name="min">-1</param>
+                <param name="max">1</param>
+            </command_interface>
+            <state_interface name="position"/>
+            <state_interface name="velocity"/>
+        </joint>
+    </ros2_control>
+    
+</robot>
+```
+- Update "babybot.urdf.xacro" in urdf
+```
+    <!-- real robot -->
+    <xacro:unless value="$(arg is_sim)">
+        <xacro:include filename="$(find babybot_description)/urdf/babybot_ros2_control.xacro"/>
+    </xacro:unless>
+```
 - Create new "babybot_firmware" package
 ```
 cd ~/dev_ws/src
