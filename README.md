@@ -728,6 +728,526 @@ def generate_launch_description():
 ros2 launch babybot_description gazebo.launch.py
 ```
 
+### BabyBot Hardware Interface Controller
+- Install the dependency packages
+- Create new "babybot_firmware" package
+```
+cd ~/dev_ws/src
+ros2 pkg create babybot_firmware
+```
+- Create a "babybot_firmware" folder in the include folder
+- Create the header file "babybot_interface.hpp" in the include/babybot_firmware folder
+```
+#ifndef BABYBOT_INTERFACE_HPP_
+#define BABYBOT_INTERFACE_HPP_
+
+#include <rclcpp/rclcpp.hpp>
+#include <hardware_interface/system_interface.hpp>
+#include <rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp>
+#include <rclcpp_lifecycle/state.hpp>
+#include <libserial/SerialPort.h>
+
+#include <vector>
+#include <string>
+
+namespace babybot_firmware
+{
+    using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
+    
+    class BabybotInterface : public hardware_interface::SystemInterface 
+    {
+        public:
+            BabybotInterface();
+            virtual ~BabybotInterface();
+
+            virtual CallbackReturn on_activate(const rclcpp_lifecycle::State &previous_state) override;
+            virtual CallbackReturn on_deactivate(const rclcpp_lifecycle::State &previous_state) override;
+            virtual CallbackReturn on_init(const hardware_interface::HardwareInfo & hardware_info) override;
+
+            virtual std::vector<hardware_interface::StateInterface> export_state_interfaces() override;
+            virtual std::vector<hardware_interface::CommandInterface> export_command_interfaces() override;
+            virtual hardware_interface::return_type read(const rclcpp::Time & time, const rclcpp::Duration & period) override;
+            virtual hardware_interface::return_type write(const rclcpp::Time & time, const rclcpp::Duration & period) override;
+            
+        private:
+            LibSerial::SerialPort arduino_;
+
+            std::string port_;
+            std::vector<double> velocity_commands_;
+            std::vector<double> position_states_;
+            std::vector<double> velocity_states_;
+
+            rclcpp::Time last_run_;
+    };
+}
+
+#endif
+```
+- Create "babybot_interface.cpp" file in src folder
+```
+#include "babybot_firmware/babybot_interface.hpp"
+#include <hardware_interface/types/hardware_interface_type_values.hpp>
+
+namespace babybot_firmware
+{
+    BabybotInterface::BabybotInterface()
+    {
+
+    }
+
+    BabybotInterface::~BabybotInterface()
+    {
+        /*
+        Babybot Destructor - if arduino port is opened, then close it
+        */
+        if (arduino_.IsOpen())
+        {
+            try
+            {
+                arduino_.Close();
+            }
+            catch (...)
+            {
+                RCLCPP_FATAL_STREAM(rclcpp::get_logger("BabybotInterface"),"Something wen wrong while closing the connection with port "<< port_);
+            }
+
+        }
+    }
+
+    /*
+    Initialize serial port to Arduino
+    */
+    CallbackReturn BabybotInterface::on_init(const hardware_interface::HardwareInfo & hardware_info)
+    {
+        CallbackReturn result = hardware_interface::SystemInterface::on_init(hardware_info);
+        if(result != CallbackReturn::SUCCESS)
+        {
+            return result;
+        }
+        try
+        {
+            port_=info_.hardware_parameters.at("port");
+        }
+        catch(const std::out_of_range &e)
+        {
+            RCLCPP_FATAL(rclcpp::get_logger("BabybotInterface"),"No Serial Port Provided! Aborting");
+            return CallbackReturn::FAILURE;
+        }
+
+        velocity_commands_.reserve(info_.joints.size());
+        position_states_.reserve(info_.joints.size());
+        velocity_states_.reserve(info_.joints.size());
+        last_run_ = rclcpp::Clock().now();
+
+        return CallbackReturn::SUCCESS;
+        
+    }
+
+    /*
+    position state and velocity state
+    */
+    std::vector<hardware_interface::StateInterface>BabybotInterface::export_state_interfaces()
+    {
+        std::vector<hardware_interface::StateInterface> state_interfaces;
+        for (size_t i = 0; i < info_.joints.size(); i++)
+        {
+            state_interfaces.emplace_back(hardware_interface::StateInterface(info_.joints[i].name,
+                hardware_interface::HW_IF_POSITION, &position_states_[i]));
+            state_interfaces.emplace_back(hardware_interface::StateInterface(info_.joints[i].name,
+                hardware_interface::HW_IF_VELOCITY, &velocity_states_[i]));
+        }
+        return state_interfaces;
+    }
+
+    /*
+    the command_interface 
+    */
+    std::vector<hardware_interface::CommandInterface> BabybotInterface::export_command_interfaces()
+    {
+        std::vector<hardware_interface::CommandInterface> command_interfaces;
+        for (size_t i = 0; i < info_.joints.size(); i++)
+        {
+            command_interfaces.emplace_back(hardware_interface::CommandInterface(info_.joints[i].name,
+                hardware_interface::HW_IF_VELOCITY, &velocity_commands_[i]));
+        }
+        return command_interfaces;
+         
+    }
+
+    /*
+    initialize commands, positions and velocity, set the serial baudrate 
+    */
+    CallbackReturn BabybotInterface::on_activate(const rclcpp_lifecycle::State &previous_state)
+    {
+        RCLCPP_INFO(rclcpp::get_logger("BabybotInterface"), "Starting robot hardware...");
+        velocity_commands_ = {0.0, 0.0};
+        position_states_ = {0.0, 0.0};
+        velocity_states_ = {0.0, 0.0};
+
+        try
+        {
+            arduino_.Open(port_);
+            arduino_.SetBaudRate(LibSerial::BaudRate::BAUD_115200);
+        }
+        catch(...)
+        {
+            RCLCPP_FATAL_STREAM(rclcpp::get_logger("BabybotInterface"),"Something wen wrong while closing the connection with port "<< port_);
+            return CallbackReturn::FAILURE;
+        }
+
+        RCLCPP_INFO(rclcpp::get_logger("BabybotInterface"), "Hardware started, ready to take commands");
+        return CallbackReturn::SUCCESS;
+    }
+
+    /*
+    deactivate serial port 
+    */
+    CallbackReturn BabybotInterface::on_deactivate(const rclcpp_lifecycle::State &previous_state)
+    {
+        
+        RCLCPP_INFO(rclcpp::get_logger("BabybotInterface"), "Stopping robot hardware...");
+        if (arduino_.IsOpen())
+        {
+            try
+            {
+                arduino_.Close();
+            }
+            catch(...)
+            {
+                RCLCPP_FATAL_STREAM(rclcpp::get_logger("BabyotInterface"),"Something wen wrong while closing the connection with port "<< port_);
+                return CallbackReturn::FAILURE;
+            }
+
+        }
+    }
+
+    /*
+    read the wheel encoder reading, store in the velocity, position arrays 
+    */
+    hardware_interface::return_type BabybotInterface::read(const rclcpp::Time & time, const rclcpp::Duration & period)
+    {
+        if(arduino_.IsDataAvailable())
+        {
+            auto dt=(rclcpp::Clock().now() - last_run_).seconds();
+            std::string message;
+            arduino_.ReadLine(message);
+            std::stringstream ss(message);
+            std::string res;
+            int multiplier =1;
+            while (std::getline(ss, res, ','))
+            {
+                multiplier = res.at(1) == 'p' ? 1 : -1;
+                if(res.at(0) == 'r')
+                {
+                    velocity_states_.at(0) = multiplier * std::stod(res.substr(2,res.size()));
+                    position_states_.at(0) += velocity_states_.at(0) * dt;
+                }
+                else if (res.at(0) == 'l')
+                {
+                    velocity_states_.at(1) = multiplier * std::stod(res.substr(2,res.size()));
+                    position_states_.at(1) += velocity_states_.at(1) * dt;    
+                }
+            }
+            last_run_ = rclcpp::Clock().now();
+        }
+        return hardware_interface::return_type::OK;
+    }
+
+    /*
+    write the PMW to serial
+    */
+    hardware_interface::return_type BabybotInterface::write(const rclcpp::Time & time, const rclcpp::Duration & period)
+    {
+        std::stringstream message_stream;
+        char right_wheel_sign = velocity_commands_.at(0) >= 0 ? 'p' : 'n';
+        char left_wheel_sign = velocity_commands_.at(1) >= 0 ? 'p' : 'n';
+        std::string compensate_zeros_right = "";
+        std::string compensate_zeros_left = "";
+
+        if ( std::abs(velocity_commands_.at(0)) < 10.0 )
+        {
+            compensate_zeros_right = "0";
+        }
+        else
+        {
+            compensate_zeros_right = "";
+        }
+
+        if ( std::abs(velocity_commands_.at(1)) < 10.0 )
+        {
+            compensate_zeros_left = "0";
+        }
+        else
+        {
+            compensate_zeros_left = "";
+        }
+
+        message_stream << std::fixed << std::setprecision(2) << "r" << right_wheel_sign << compensate_zeros_right << std::abs(velocity_commands_.at(0)) <<
+            ",l" << left_wheel_sign << compensate_zeros_left << std::abs(velocity_commands_.at(1)) << ",";
+
+        try
+        {
+            arduino_.Write(message_stream.str());
+        }
+        catch(...)
+        {
+            RCLCPP_ERROR_STREAM(rclcpp::get_logger("BabybotInterface"),"Something went wrong while sending the message" << 
+                message_stream.str() << " on the port " << port_ );
+            return hardware_interface::return_type::ERROR;
+        }
+        
+        return hardware_interface::return_type::OK;
+    }
+        
+}
+
+/*
+export the babybot_firmware plugin 
+*/
+#include <pluginlib/class_list_macros.hpp>
+PLUGINLIB_EXPORT_CLASS(babybot_firmware::BabybotInterface, hardware_interface::SystemInterface)
+```
+- Setup the plugin xml file
+- Create "babybot_interface.xml" in the package
+```
+<library path = "babybot_firmware">
+    <class name="babybot_firmware/BabybotInterface" 
+           type="babybot_firmware::BabybotInterface"
+           base_class_type="hardware_interface::SystemInterface">
+        <description>
+            Babybot hardware interface
+        </description>
+    </class>
+</library>
+```
+- Update "CMakeLists.txt" file for the package
+- Dependency packages required, instruction to compile and install
+```
+find_package(rclpy REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(PkgConfig REQUIRED)
+find_package(hardware_interface REQUIRED)
+find_package(pluginlib REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
+
+
+pkg_check_modules(SERIAL libserial)
+
+# for babybot firmware
+add_library(${PROJECT_NAME} SHARED
+  src/babybot_interface.cpp  
+)
+target_include_directories(${PROJECT_NAME} PRIVATE
+  include 
+  "${SERIAL_INCLUDE_DIRS}"
+)
+target_link_libraries(${PROJECT_NAME} "${SERIAL_LDFLAGS}")
+ament_target_dependencies(${PROJECT_NAME}
+  hardware_interface
+  pluginlib
+  rclcpp
+  rclcpp_lifecycle
+)
+
+pluginlib_export_plugin_description_file(hardware_interface babybot_interface.xml)
+
+
+# Install include, library, launch
+install(
+  TARGETS ${PROJECT_NAME}
+  DESTINATION lib
+)
+install(
+  DIRECTORY include
+  DESTINATION include
+)
+
+# Export include, library, dependency
+ament_export_include_directories(
+  include
+)
+ament_export_libraries(
+  ${PROJECT_NAME}
+)
+ament_export_dependencies(
+  hardware_interface
+  pluginlib
+  rclcpp
+  rclcpp_lifecycle
+)
+```
+Update package.xml on the dependency packages
+```
+  <depend>rclpy</depend>
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>libserial-dev</depend>
+  <depend>hardware_interface</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>pluginlib</depend>
+
+  <exec_depend>python3-serial</exec_depend>
+```
+- Create a "config" folder
+- Create "babybot_controllers.yaml" file in the config folder
+- Define the controller to replace the Gazebo Differential Driver
+```
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    # Need to turn off the sim_time if using real robot
+    # use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    diffdrive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+diffdrive_controller:
+  ros__parameters:
+    type: diff_drive_controller/DiffDriveController
+    use_stamped_vel: true
+    left_wheel_names: ["wheel_left_joint"]
+    right_wheel_names: ["wheel_right_joint"]
+    publish_rate: 50.0
+    pose_covariance_diagonal: [0.001,0.001,1.0e-3,1.0e-3,1.0e-3,0.01]
+    twist_covariance_diagonal: [0.001,0.001,1.0e-3,1.0e-3,1.0e-3,0.01]
+
+    wheel_radius: 0.033
+    wheel_separation: 0.17
+    left_wheel_radius_multiplier: 1.0
+    right_wheel_radius_multiplier: 1.0
+    wheel_separation_multiplier: 1.0
+
+    cmd_vel_timeout: 0.25
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    publish_limited_velocity: true
+    publish_wheel_data: true
+    enable_odom_tf: true
+    
+    linear:
+      x: 
+        has_velocity_limits: true
+        max_velocity: 1.0
+        min_velocity: -0.5
+        has_acceleration_limits: true
+        max_acceleration: 0.8
+        min_acceleration: -0.4
+        has_jerk_limits: false
+
+    angular:
+      z:
+        has_velocity_limits: true
+        max_velocity: 1.7
+        min_velocity: -1.7
+        has_acceleration_limits: true
+        max_acceleration: 1.5
+        min_acceleration: -1.5
+        has_jerk_limits: false
+```
+- Create a "launch" folder
+- Create "babybot_interface.launch.py" file in the launch folder
+- Define the sequence of nodes and controller to launch, the controller manager get the configuration parameters from babybot_controllers.yaml
+```
+import os
+from launch import LaunchDescription
+from launch_ros.parameter_descriptions import ParameterValue
+from launch_ros.actions import Node
+from launch.substitutions import Command
+from ament_index_python.packages import get_package_share_directory
+
+def generate_launch_description():
+
+    babybot_description = get_package_share_directory("babybot_description")
+
+    # publish the urdf in real robot mode (is_sim = False)
+    # gazebo run in simulation mode (default is_sim = True)
+    robot_description = ParameterValue(Command([
+            "xacro ",
+            os.path.join(babybot_description,"urdf","babybot.urdf.xacro"),
+            " is_sim:=False"
+        ]), 
+        value_type=str
+    )
+    
+    robot_state_publisher_node = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        parameters=[{"robot_description": robot_description}]
+    )
+
+    controller_manager = Node(
+        package="controller_manager",
+        executable="ros2_control_node",
+        parameters=[
+            {"robot_description": robot_description,
+            "use_sim_time": False},
+            os.path.join(
+                get_package_share_directory("babybot_firmware"),
+                "config",
+                "babybot_controllers.yaml"
+            )
+        ],
+        remappings=[
+            ("~/robot_description", "/robot_description"),
+            ("/diffdrive_controller/cmd_vel_unstamped", "/cmd_vel"),
+            ("/diffdrive_controller/odom", "/odom"),
+        ],
+        output="screen"
+    )
+
+    wheel_radius_arg=DeclareLaunchArgument(
+        "wheel_radius",
+        default_value="0.033"
+    )
+
+    wheel_separation_arg=DeclareLaunchArgument(
+        "wheel_separation",
+        default_value="0.17"
+    )
+
+    wheel_radius=LaunchConfiguration("wheel_radius")
+    wheel_separation=LaunchConfiguration("wheel_separation")
+    
+    joint_state_broadcaster_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "joint_state_broadcaster",
+            "--controller-manager",
+            "/controller_manager"
+        ]
+    )
+
+    diffdrive_controller = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "diffdrive_controller",
+            "--controller-manager",
+            "/controller_manager"
+        ]
+    )
+
+
+    return LaunchDescription([
+        robot_state_publisher_node,
+        controller_manager,
+
+        wheel_radius_arg,
+        wheel_separation_arg,
+        joint_state_broadcaster_spawner,
+        diffdrive_controller
+    ])
+
+
+```
+
+
+
 ### Control in Gazebo
 
 Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
