@@ -436,7 +436,7 @@ ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_descrip
 ```
 - Terminal 2:
 ```
-export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:$HOME/dev_ws/install/babybot_description/share
+export GAZEBO_MODEL_PATH=/usr/share/gazebo-11/models:$HOME/dev_ws/install/babybot_description/share
 ros2 launch gazebo_ros gazebo.launch.py
 ```
 - Terminal 3:
@@ -605,6 +605,7 @@ ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_descrip
 ```
 - Terminal 2:
 ```
+export GAZEBO_MODEL_PATH=/usr/share/gazebo-11/models:$HOME/dev_ws/install/babybot_description/share
 ros2 launch gazebo_ros gazebo.launch.py world:=`ros2 pkg prefix --share turtlebot3_gazebo`/worlds/turtlebot3_world.world
 ```
 - Terminal 3:
@@ -646,7 +647,7 @@ def generate_launch_description():
     babybot_description_prefix=get_package_prefix("babybot_description")
 
     # Constructing the Model Path
-    model_path=os.path.join(babybot_description,"models")
+    model_path= '/usr/share/gazebo-11/models'
     model_path += pathsep + os.path.join(babybot_description_prefix,"share")
 
     # Setting the Environment Variable
@@ -676,7 +677,7 @@ def generate_launch_description():
     default_world_path = os.path.join(
         get_package_share_directory('turtlebot3_gazebo'),
         'worlds',
-        'turtlebot3_house.world'
+        'turtlebot3_world.world'
     )
 
     # declare world argument
@@ -703,7 +704,7 @@ def generate_launch_description():
     spawn_robot = Node(
         package="gazebo_ros",
         executable="spawn_entity.py",
-        arguments=["-entity","babybot_robot","-topic","robot_description","-y","0.5"],
+        arguments=["-entity","babybot_robot","-topic","robot_description","-x","-2.0","-y","-0.5"],
         output="screen"
     )
 
