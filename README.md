@@ -610,7 +610,7 @@ angular:
     </gazebo>
 ```
 - Colcon build the package and source the setup.bash
-- Launch Gazebo Simulation with turtlebot3_world.world and spawn the robot at (x:-2.0, y:=0.5)
+- Launch Gazebo Simulation with turtlebot3_world.world and spawn the robot at (x: -2.0, y: -0.5)
 - Terminal 1:
 ```
 ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(xacro `ros2 pkg prefix --share babybot_description`/urdf/babybot.urdf.xacro)"
