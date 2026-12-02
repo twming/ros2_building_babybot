@@ -1249,8 +1249,8 @@ def generate_launch_description():
         ],
         remappings=[
             ("~/robot_description", "/robot_description"),
-            #("/diffdrive_controller/cmd_vel_unstamped", "/cmd_vel"),
-            #("/diffdrive_controller/odom", "/odom"),
+            ("/diffdrive_controller/cmd_vel", "/cmd_vel"),
+            ("/diffdrive_controller/odom", "/odom"),
         ],
         output="screen"
     )
