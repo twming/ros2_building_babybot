@@ -1304,8 +1304,8 @@ ros2 launch babybot_firmware babybot_interface.launch.py
 usbipd list
 ```
 > [!TIP]
-> usbipd list
-> Connected\:
+> usbipd list 
+> Connected
 >
 
 - Bind and share the USB device
