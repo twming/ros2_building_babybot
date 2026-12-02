@@ -1411,7 +1411,7 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 ```
-### SLAM Gazebo Simulation
+### SLAM in Gazebo Simulation
 - Terminal 1:
 ```
 ros2 launch babybot_description gazebo.launch.py
@@ -1435,6 +1435,22 @@ ros2 launch babybot_controller joystick_teleop.launch.py
 ```
 ros2 run nav2_map_server map_saver_cli -f ~/map
 ```
+### Navigation in Gazebo Simulation
+- Terminal 1:
+```
+ros2 launch babybot_description gazebo.launch.py
+```
+- Terminal 2:
+```
+ros2 launch nav2_bringup bringup_launch.py use_sim_time:=True autostart:=True map:=$HOME/my_map.yaml
+```
+- Terminal 3:
+```
+ros2 launch nav2_bringup rviz_launch.py use_sim_time:=true
+```
+
+
+
 Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
 ```
 joy_teleop:
