@@ -1242,8 +1242,8 @@ def generate_launch_description():
         ],
         remappings=[
             ("~/robot_description", "/robot_description"),
-            ("/diffdrive_controller/cmd_vel_unstamped", "/cmd_vel"),
-            ("/diffdrive_controller/odom", "/odom"),
+            #("/diffdrive_controller/cmd_vel_unstamped", "/cmd_vel"),
+            #("/diffdrive_controller/odom", "/odom"),
         ],
         output="screen"
     )
@@ -1291,10 +1291,36 @@ def generate_launch_description():
         joint_state_broadcaster_spawner,
         diffdrive_controller
     ])
-
-
 ```
 
+
+- Launch the Babybot controller
+```
+ros2 launch babybot_firmware babybot_interface.launch.py
+```
+#### Setup USB in WSL
+- Check the USB device list
+```
+usbipd list
+```
+> [!TIP]
+> PS C:\WINDOWS\system32> usbipd list
+> Connected:
+> BUSID  VID:PID    DEVICE                                                        STATE
+> 1-1    3151:1020  USB Input Device                                              Not shared
+> 1-5    32e6:9221  USB 2.0Camera                                                 Not shared
+> 1-6    0843:5740  USB Serial Device (COM6)                                      Shared
+> 1-10   8087:0a2a  Intel(R) Wireless Bluetooth(R)                                Not shared
+>
+
+- Bind and share the USB device
+```
+usbipd bind --busid <busid>
+```
+- Attach the USB device in WSL
+```
+usbipd attach --wsl <wsl-distribution-name> --busid <busid>
+```
 
 
 ### Control in Gazebo
