@@ -1298,22 +1298,12 @@ def generate_launch_description():
 ```
 ros2 launch babybot_firmware babybot_interface.launch.py
 ```
-#### Setup USB in WSL
+#### Setup USB Device in WSL
 - Check the USB device list
 ```
 usbipd list
 ```
-> [!TIP]
-> - PS C:\WINDOWS\system32> usbipd list
-> - Connected:
-> - BUSID  VID:PID    DEVICE                                                        STATE
-> - 1-1\t    3151:1020  USB Input Device                                              Not shared
-> - 1-5\t    32e6:9221  USB 2.0Camera                                                 Not shared
-> - 1-6\t    0843:5740  USB Serial Device (COM6)                                      Shared
-> - 1-10\t   8087:0a2a  Intel(R) Wireless Bluetooth(R)                                Not shared
-
-
-- Bind and share the USB device
+- Bind and share the USB device 
 ```
 usbipd bind --busid <busid>
 ```
@@ -1321,7 +1311,10 @@ usbipd bind --busid <busid>
 ```
 usbipd attach --wsl <wsl-distribution-name> --busid <busid>
 ```
-
+- Give permission access to the USB device (e.g. /dev/ttyACM0)
+```
+sudo chmod 777 /dev/ttyACM0
+```
 
 ### Control in Gazebo
 
