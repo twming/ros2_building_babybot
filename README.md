@@ -1150,8 +1150,6 @@ Update package.xml on the dependency packages
 controller_manager:
   ros__parameters:
     update_rate: 100
-    # Need to turn off the sim_time if using real robot
-    # use_sim_time: true
 
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
@@ -1162,7 +1160,7 @@ controller_manager:
 diffdrive_controller:
   ros__parameters:
     type: diff_drive_controller/DiffDriveController
-    use_stamped_vel: true
+    use_stamped_vel: false
     left_wheel_names: ["wheel_left_joint"]
     right_wheel_names: ["wheel_right_joint"]
     publish_rate: 50.0
@@ -1249,7 +1247,7 @@ def generate_launch_description():
         ],
         remappings=[
             ("~/robot_description", "/robot_description"),
-            ("/diffdrive_controller/cmd_vel", "/cmd_vel"),
+            ("/diffdrive_controller/cmd_vel_unstamped", "/cmd_vel"),
             ("/diffdrive_controller/odom", "/odom"),
         ],
         output="screen"
@@ -1362,17 +1360,17 @@ joy_teleop:
   ros__parameters:
     move:
       type: topic
-      interface_type: geometry_msgs/msg/TwistStamped
+      interface_type: geometry_msgs/msg/Twist
       topic_name: /cmd_vel
 
       deadman_buttons: [5]
 
       axis_mappings:
-        twist-linear-x:
+        linear-x:
           axis: 1
           scale: 1.0
           offset: 0.0
-        twist-angular-z:
+        angular-z:
           axis: 0
           scale: 1.0
           offset: 0.0
@@ -1455,6 +1453,7 @@ sudo apt install python3-pip
 pip install smbus
 ```
 - Create "babybot_firmware" in the folder "babybot_firmware"
+- Create init file in the newly created folder
 - Create a "mpu6050_driver.py" in the newly created folder
 ```
 #!/usr/bin/env python3
@@ -1477,7 +1476,6 @@ GYRO_XOUT_H  = 0x43
 GYRO_YOUT_H  = 0x45
 GYRO_ZOUT_H  = 0x47
 DEVICE_ADDRESS = 0x68
-
 
 class MPU6050_Driver(Node):
     def __init__(self):
@@ -1606,7 +1604,7 @@ def generate_launch_description():
         ],
         remappings=[
             ("~/robot_description", "/robot_description"),
-            ("/diffdrive_controller/cmd_vel", "/cmd_vel"),
+            ("/diffdrive_controller/cmd_vel_unstamped", "/cmd_vel"),
             ("/diffdrive_controller/odom", "/odom"),
         ],
         output="screen"
@@ -1658,6 +1656,17 @@ def generate_launch_description():
         )
     )
 
+    #rp_laser_driver = Node(
+    #    package="rplidar_ros",
+    #    executable="rplidar_node",
+    #    name="rplidar_node",
+    #    parameters=[os.path.join(
+    #        get_package_share_directory("babybot_controller"),
+    #        "config",
+    #        "rplidar_a1.yaml"
+    #    )],
+    #    output="screen"
+    #)
 
     return LaunchDescription([
         robot_state_publisher_node,
@@ -1670,30 +1679,11 @@ def generate_launch_description():
         
         imu_driver_node,
         yd_laser_driver,
+        #rp_laser_driver,
     ])
 ```
 
-Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
-```
-joy_teleop:
-  ros__parameters:
-    move:
-      type: topic
-      interface_type: geometry_msgs/msg/TwistStamped
-      topic_name: diffdrive_controller/cmd_vel
 
-      deadman_buttons: [5]
-
-      axis_mappings:
-        twist-linear-x:
-          axis: 1
-          scale: 1.0
-          offset: 0.0
-        twist-angular-z:
-          axis: 0
-          scale: 1.0
-          offset: 0.0
-```
 Joystick without TimeStamp (geometry_msgs/msg/Twist), also need to turn off the 'use_stamped_vel: true' in diffdrive_controller
 ```
 joy_teleop:
