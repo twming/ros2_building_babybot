@@ -1315,7 +1315,10 @@ usbipd attach --wsl <wsl-distribution-name> --busid <busid>
 ```
 sudo chmod 777 /dev/ttyACM0
 ```
-
+- Alternatively, give user permission access to the USB device (e.g. /dev/ttyACM0)
+```
+sudo usermod -aG input $USER
+```
 ### Joystick Controller in Gazebo
 
 Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
