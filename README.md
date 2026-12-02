@@ -1316,7 +1316,7 @@ usbipd attach --wsl <wsl-distribution-name> --busid <busid>
 sudo chmod 777 /dev/ttyACM0
 ```
 
-### Control in Gazebo
+### Joystick Controller in Gazebo
 
 Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
 ```
