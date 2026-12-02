@@ -596,6 +596,9 @@ angular:
                 </range>
             </ray>
             <plugin name="laser" filename="libgazebo_ros_ray_sensor.so">
+                <ros>
+                    <remapping>~/out:=scan</remapping>
+                </ros>
                 <output_type>sensor_msgs/LaserScan</output_type>
                 <frame_name>laser_link</frame_name>
             </plugin>
@@ -1404,7 +1407,30 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 ```
-  
+### SLAM Gazebo Simulation
+- Terminal 1:
+```
+ros2 launch babybot_description gazebo.launch.py
+```
+- Terminal 2:
+```
+ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true
+```
+- Terminal 3:
+- Point the fixed frame to /map
+- Add map plugin, point to /map topic, Durability: Transient Local
+- Add tp plugin, turn on the /tp topic
+```
+rviz2 --ros-args -p use_sim_time:=true
+```
+- Terminal 4:
+```
+ros2 launch babybot_controller joystick_teleop.launch.py
+```
+- Terminal 5:
+```
+ros2 run nav2_map_server map_saver_cli -f ~/map
+```
 Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
 ```
 joy_teleop:
