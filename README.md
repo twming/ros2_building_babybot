@@ -1305,12 +1305,7 @@ usbipd list
 ```
 > [!TIP]
 > usbipd list
-> Connected:
-> BUSID  VID:PID    DEVICE                                                        STATE
-> 1-1    3151:1020  USB Input Device                                              Not shared
-> 1-5    32e6:9221  USB 2.0Camera                                                 Not shared
-> 1-6    0843:5740  USB Serial Device (COM6)                                      Shared
-> 1-10   8087:0a2a  Intel(R) Wireless Bluetooth(R)                                Not shared
+> Connected\:
 >
 
 - Bind and share the USB device
