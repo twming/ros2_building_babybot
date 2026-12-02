@@ -1319,8 +1319,92 @@ sudo chmod 777 /dev/ttyACM0
 ```
 sudo usermod -aG input $USER
 ```
-### Joystick Controller in Gazebo
+### Setup Joystick Controller
+- Install "ros-humble-joy-linux" and "ros-humble-joy-teleop" packages
+```
+sudo apt install -y ros-humble-joy-linux
+sudo apt install -y ros-humble-joy-teleop
+```
+- Launch the Joystick Node
+```
+ros2 run joy_linux joy_linux_node --ros-args -p dev:=/dev/input/js0
+```
+- Echo the topic 
+```
+ros2 topic echo /joy
+```
+### Integrate with BabyBot in Gazebo Simulation
+- Create a "babybot_controller" package
+```
+cd ~/dev_ws/src
+ros2 pkg create babybot_controller
+```
+- Create a "config" folder in the "babybot_controller" package
+- Create a "joy_config.yaml" file
+```
+joystick:
+  ros__parameters:
+    dev: /dev/input/js0
+    deadzone: 0.1 
+    autorepeat_rate: 20.0 
+    coalesce_interval: 0.001 
+```
+- Create a "joy_teleop_diffdrive.yaml" file
+```
+joy_teleop:
+  ros__parameters:
+    move:
+      type: topic
+      interface_type: geometry_msgs/msg/Twist
+      topic_name: /cmd_vel
 
+      deadman_buttons: [5]
+
+      axis_mappings:
+        linear-x:
+          axis: 1
+          scale: 1.0
+          offset: 0.0
+        angular-z:
+          axis: 0
+          scale: 1.0
+          offset: 0.0
+```
+- Create a "launch" folder in the "babybot_controller" package
+- Create a "joystick_teleop.launch.py" file
+```
+from launch import LaunchDescription
+from launch_ros.actions import Node
+import os
+from ament_index_python.packages import get_package_share_directory
+def generate_launch_description():
+
+    joy_node=Node(
+        package="joy_linux",
+        executable="joy_linux_node",
+        name="joystick",
+        parameters=[os.path.join(get_package_share_directory("babybot_controller"),"config","joy_config.yaml")]
+    )
+
+    joy_teleop = Node(
+        package="joy_teleop",
+        executable="joy_teleop",
+        parameters=[os.path.join(get_package_share_directory("babybot_controller"),"config","joy_teleop_diffdrive.yaml")]
+    )
+
+    return LaunchDescription([
+        joy_node,
+        joy_teleop
+    ])
+```
+- Update CMakeLists.txt
+```
+install(
+  DIRECTORY launch config
+  DESTINATION share/${PROJECT_NAME}
+)
+```
+  
 Joystick with TimeStamp (geometry_msgs/msg/TwistStamped)
 ```
 joy_teleop:
