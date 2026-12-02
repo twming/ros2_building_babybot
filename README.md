@@ -572,7 +572,11 @@ angular:
                     </z>
                 </linear_acceleration>
             </imu>
-            <plugin name="imu" filename="libgazebo_ros_imu_sensor.so"/>
+            <plugin name="imu" filename="libgazebo_ros_imu_sensor.so">
+                <ros>
+                    <remapping>/imu/out:=imu</remapping>
+                </ros>
+            </plugin>
         </sensor>
     </gazebo>
 
