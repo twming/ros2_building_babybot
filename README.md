@@ -1304,7 +1304,7 @@ ros2 launch babybot_firmware babybot_interface.launch.py
 usbipd list
 ```
 > [!TIP]
-> PS C:\WINDOWS\system32 usbipd list
+> usbipd list
 > Connected:
 > BUSID  VID:PID    DEVICE                                                        STATE
 > 1-1    3151:1020  USB Input Device                                              Not shared
