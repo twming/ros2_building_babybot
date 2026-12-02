@@ -1355,17 +1355,17 @@ joy_teleop:
   ros__parameters:
     move:
       type: topic
-      interface_type: geometry_msgs/msg/Twist
+      interface_type: geometry_msgs/msg/TwistStamped
       topic_name: /cmd_vel
 
       deadman_buttons: [5]
 
       axis_mappings:
-        linear-x:
+        twist-linear-x:
           axis: 1
           scale: 1.0
           offset: 0.0
-        angular-z:
+        twist-angular-z:
           axis: 0
           scale: 1.0
           offset: 0.0
